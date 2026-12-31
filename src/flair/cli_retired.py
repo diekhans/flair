@@ -69,6 +69,7 @@ _ISOALLELES_NO_ANNOTATION = ("has been removed: flair isoalleles reads the isofo
 RETIRED_BY_COMMAND = {
     'transcriptome': {
         '--genomealignedbam': "is now -b, --genome_aligned_bam",
+        '--trust_junctions': "is now --junction_stranding given: the strand of every input splice junction is used as it stands",
         '--trust_strand': "is now --stranded: it states that the reads are in their sense orientation",
         '--query': _ALIGNED_READS,
         '-q': _ALIGNED_READS,
@@ -191,6 +192,7 @@ RETIRED_BY_COMMAND = {
     },
     'spliceevents': {
         '--annot': "is now -f, --gtf",
+        '--trust_junctions': "is now --junction_stranding given: the strand of every input splice junction is used as it stands",
         '--trust_strand': "is now --stranded: it states that the reads are in their sense orientation",
         '--junc_support': "is now --junction_support",
         '--keep_sup': "is now --keep_supplementary",

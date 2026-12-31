@@ -11,7 +11,8 @@ usage: flair spliceevents [-h] --manifest MANIFEST -g GENOME -f GTF
                           [--event_support EVENT_SUPPORT]
                           [--event_frac_of_tot EVENT_FRAC_OF_TOT]
                           [--junc_frac_of_event JUNC_FRAC_OF_EVENT]
-                          [--quality QUALITY] [--stranded] [--trust_junctions]
+                          [--quality QUALITY] [--stranded]
+                          [--junction_stranding {checked,given}]
                           [--keep_supplementary] [--no_align_to_annot]
                           [--temp_dir TEMP_DIR] [--keep_intermediate]
                           [--read_discards]
@@ -100,12 +101,15 @@ options:
                         correction is attempted: a spliced read is corrected
                         only with splice junctions on that strand, and is
                         assigned only to transcripts on that strand
-  --trust_junctions     trust the strand of every input splice junction for
-                        read correction, without checking splice motifs. By
-                        default, an unannotated junction without a GT-AG
-                        motif, such as GC-AG or AT-AC, is only weak evidence
-                        of strand: a read stranded only by such junctions gets
-                        its strand from gene identification, or is dropped
+  --junction_stranding {checked,given}
+                        how the strand of an input splice junction is used:
+                        checked (default) strands a read by an unannotated
+                        junction only when it has a GT-AG motif; a transcript
+                        left unstranded takes the strand of the annotated gene
+                        its junction chain or exons match, and is dropped
+                        where no annotated gene on one strand matches; given
+                        uses the strand of every input junction as it stands,
+                        without checking the motif
   --keep_supplementary  keep supplementary alignments
   --no_align_to_annot   skip the initial alignment to the annotated sequences
                         and correct reads only from the genomic alignment.

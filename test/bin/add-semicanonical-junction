@@ -3,9 +3,9 @@
 
 An intron that is neither annotated nor GT-AG, such as GC-AG or AT-AC, is only weak
 evidence of a read's strand: a read stranded by such an intron alone is dropped
-unless --trust_junctions is given, which takes the strand of every input junction
-without checking the motif.  Every junction of the test reads is GT-AG, so no read
-was stranded this way and --trust_junctions changed nothing.
+under --junction_stranding checked, where --junction_stranding given uses the strand
+of every input junction without checking the motif.  Every junction of the test reads
+is GT-AG, so no read was stranded this way and the setting changed nothing.
 
 The intron must also be in the junction set given to the run: one in neither the
 annotation nor that set has no support, so correction discards the read before the
@@ -14,7 +14,7 @@ intron-prospector, which calls this intron from the added reads and names it GC/
 
 Each site is CHROM:DONOR-ACCEPTOR in a sites file, DONOR and ACCEPTOR being the
 intron's zero-based half-open bounds.  A site whose motif is canonical is an error,
-since a read over it would be stranded whatever --trust_junctions is.
+since a read over it would be stranded under either --junction_stranding.
 """
 import argparse
 import sys
@@ -60,7 +60,7 @@ def check_site_is_semicanonical(genome, site, sites_file):
     if motif in CANONICAL_MOTIFS:
         raise SystemExit(f"{sites_file}: the intron {chrom}:{donor}-{acceptor} is "
                          f"{motif[0]}..{motif[1]}, which is canonical, so a read over it is "
-                         f"stranded whether or not --trust_junctions is given; give an intron "
+                         f"stranded under either --junction_stranding; give an intron "
                          f"of another motif, such as GC..AG")
 
 

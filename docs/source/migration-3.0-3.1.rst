@@ -179,7 +179,7 @@ flair transcriptome
      - ``--sample_name``
      - Required, and recorded in the output files.
    * -
-     - ``--stranded``, ``--trust_junctions``, ``--normalize_ends``
+     - ``--stranded``, ``--junction_stranding``, ``--normalize_ends``
      -
    * -
      - ``--directRNA``, ``--keep_internally_primed``

@@ -16,7 +16,7 @@
                               [--keep_internally_primed]
                               [--subset_backup_support SUBSET_BACKUP_SUPPORT]
                               [--frac_support FRAC_SUPPORT] [--directRNA]
-                              [--stranded] [--trust_junctions]
+                              [--stranded] [--junction_stranding {checked,given}]
                               [--no_align_to_annot] [--max_ends MAX_ENDS]
                               [--filter {nosubset,comprehensive,ginormous,<N>X}]
                               [--keep_supplementary] [--quality QUALITY]
@@ -94,9 +94,9 @@
 
    the reads are in their sense orientation, so each keeps the strand of its alignment and no strand correction is attempted: a spliced read is corrected only with splice junctions on that strand, and is assigned only to transcripts on that strand
 
-.. option:: --trust_junctions
+.. option:: --junction_stranding {checked,given}
 
-   trust the strand of every input splice junction for read correction, without checking splice motifs. By default, an unannotated junction without a GT-AG motif, such as GC-AG or AT-AC, is only weak evidence of strand: a read stranded only by such junctions gets its strand from gene identification, or is dropped
+   how the strand of an input splice junction is used: checked (default) strands a read by an unannotated junction only when it has a GT-AG motif; a transcript left unstranded takes the strand of the annotated gene its junction chain or exons match, and is dropped where no annotated gene on one strand matches; given uses the strand of every input junction as it stands, without checking the motif
 
 .. option:: --no_align_to_annot
 

@@ -124,11 +124,14 @@ def add_subparser(subparsers):
                              'alignment and no strand correction is attempted: a spliced read is corrected '
                              'only with splice junctions on that strand, and is assigned only to transcripts '
                              'on that strand')
-    parser.add_argument('--trust_junctions', action='store_true',
-                        help='trust the strand of every input splice junction for read correction, without '
-                             'checking splice motifs.  By default, an unannotated junction without a GT-AG '
-                             'motif, such as GC-AG or AT-AC, is only weak evidence of strand: a read stranded '
-                             'only by such junctions gets its strand from gene identification, or is dropped')
+    parser.add_argument('--junction_stranding', choices=('checked', 'given'), default='checked',
+                        help="how the strand of an input splice junction is used: checked "
+                             "(default) strands a read by an unannotated junction only when it "
+                             "has a GT-AG motif; a transcript left unstranded takes the strand "
+                             "of the annotated gene its junction chain or exons match, and is "
+                             "dropped where no annotated gene on one strand matches; given uses "
+                             "the strand of every input junction as it stands, without checking "
+                             "the motif")
     parser.add_argument('--keep_supplementary', action='store_true',
                         help='keep supplementary alignments')
     parser.add_argument('--no_align_to_annot', action='store_true',
@@ -202,7 +205,7 @@ def _correct_cluster_sample(args, cluster, work_dir, bamfile, genome, junction_c
     cluster_juncs = junction_corrector.subset_for_region(cluster.name, cluster.start, cluster.end)
     return sample_read_chains(cluster, work_dir, bamfile, genome, cluster_juncs, annots, cluster_terminal,
                               no_align_to_annot=args.no_align_to_annot, stranded=args.stranded,
-                              trust_junctions=args.trust_junctions, quality=args.quality,
+                              check_motifs=(args.junction_stranding == 'checked'), quality=args.quality,
                               keep_supplementary=args.keep_supplementary, usage=usage,
                               windows=windows)
 
@@ -218,7 +221,7 @@ def _correction_provenance(args, bamfile):
                              args.junction_bed, args.junction_star),
                       options={opt: getattr(args, opt)
                                for opt in ('ss_window', 'junction_support', 'quality',
-                                           'keep_supplementary', 'stranded', 'trust_junctions',
+                                           'keep_supplementary', 'stranded', 'junction_stranding',
                                            'no_align_to_annot', 'read_discards')}
                       | {'regions': sorted(str(region) for region in args.regions),
                          'region_bed': args.region_bed})

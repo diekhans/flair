@@ -394,7 +394,7 @@ INTPRIM_SITES = $I/basic.internal_priming_sites.txt
 # the basic reads with five added over a GC-AG intron, which is semi-canonical and so
 # only weak evidence of their strand, and the junction BED with that intron added, so
 # the run has support for it.  Every junction of the basic reads is GT-AG, so no read
-# was stranded weakly and --trust_junctions changed nothing
+# was stranded weakly and --junction_stranding changed nothing
 ##
 SEMICANON_READS_FA = $O/basic.semicanonical.reads.fa
 SEMICANON_ALIGN_BAM = $O/basic.semicanonical.bam
@@ -1325,7 +1325,7 @@ test-plot-usage-help: mkdirs
 # flair transcriptome
 ###
 
-transcriptome-tests: test-transcriptome test-transcriptome-directrna test-transcriptome-region test-transcriptome-readthrough-region test-transcriptome-lowannot test-transcriptome-noannot test-transcriptome-noannot-trust-junctions test-transcriptome-normends test-transcriptome-comprehensive test-transcriptome-comprehensive-basic test-transcriptome-ginormous-basic test-transcriptome-comprehensive-subsets \
+transcriptome-tests: test-transcriptome test-transcriptome-directrna test-transcriptome-region test-transcriptome-readthrough-region test-transcriptome-lowannot test-transcriptome-noannot test-transcriptome-noannot-junction-stranding-given test-transcriptome-normends test-transcriptome-comprehensive test-transcriptome-comprehensive-basic test-transcriptome-ginormous-basic test-transcriptome-comprehensive-subsets \
                     test-transcriptome-seg1 test-transcriptome-mutant-splice test-transcriptome-readthrough test-transcriptome-readthrough-gene test-transcriptome-nosubset test-transcriptome-filter-1.2X test-transcriptome-nopolya test-transcriptome-nopolya-stranded test-transcriptome-nopolya-annot-se test-transcriptome-read-discards test-transcriptome-semicanonical test-transcriptome-intprimed-removed test-transcriptome-keep-intprimed test-transcriptome-keep-intprimed-unstranded test-transcriptome-polyt test-transcriptome-shared-junc test-transcriptome-no-firstpass test-transcriptome-onechrom test-transcriptome-mult-ends \
 					test-transcriptome-seg1-badannot test-transcriptome-seg1-badannot-multends test-transcriptome-help \
 					test-transcriptome-keep-intermediate-no-temp-dir test-transcriptome-trust-ends-removed \
@@ -1481,16 +1481,17 @@ test-transcriptome-noannot: mkdirs ${BASIC_ALIGN_BAM}
 	$(call cmp_expect_named,$@.isoforms.fa,test-transcriptome.isoforms.fa)
 	$(call cmp_expect,$@.regions.bed)
 
-# no annotation, so junction strands come only from intron-prospector; --trust_junctions
-# takes every junction's strand as given, without checking for a GT-AG motif
+# no annotation, so junction strands come only from intron-prospector;
+# --junction_stranding given uses every junction's strand as it stands, without
+# checking for a GT-AG motif
 ##
-# --trust_junctions, on the basic reads with five added over the GC-AG intron
-# chr12:25205332-25209332 (${SEMICANON_READS_FA}).  intron-prospector calls that
-# intron from them and names it GC/AG; it is semi-canonical, so without
-# --trust_junctions the reads are dropped as weakly stranded and with it their
-# isoform is kept on the + strand, which is the one isoform by which the two targets
-# differ.  On ${BASIC_ALIGN_BAM}, every junction of which is GT-AG, no read was
-# stranded this way and the option changed nothing.
+# --junction_stranding given, on the basic reads with five added over the GC-AG
+# intron chr12:25205332-25209332 (${SEMICANON_READS_FA}).  intron-prospector calls
+# that intron from them and names it GC/AG; it is semi-canonical, so under checked
+# the reads are dropped as weakly stranded and under given their isoform is kept on
+# the + strand, which is the one isoform by which the two targets differ.  On
+# ${BASIC_ALIGN_BAM}, every junction of which is GT-AG, no read was stranded this
+# way and the setting changed nothing.
 ##
 ##
 # --keep_supplementary, over the three gene fusion reads, the only alignments of this
@@ -1521,10 +1522,10 @@ test-transcriptome-semicanonical: mkdirs ${SEMICANON_ALIGN_BAM}
 	$(diff_bed_gtf)
 	$(call cmp_expect,$@.isoforms.counts.tsv)
 
-test-transcriptome-noannot-trust-junctions: mkdirs ${SEMICANON_ALIGN_BAM}
+test-transcriptome-noannot-junction-stranding-given: mkdirs ${SEMICANON_ALIGN_BAM}
 	intron-prospector --genome-fasta=${GENOME_FA} --intron-bed6=$O/$@.ip_junctions.bed -C 0.0 ${SEMICANON_ALIGN_BAM}
 	flair transcriptome  -b ${SEMICANON_ALIGN_BAM} -g ${GENOME_FA} -t 4 -o $O/$@ --sample_name $@ --junction_bed $O/$@.ip_junctions.bed --junction_support 2 --sjc_support 3 \
-	   --trust_junctions
+	   --junction_stranding given
 	$(diff_bed_gtf)
 	$(call cmp_expect,$@.isoforms.counts.tsv)
 
@@ -2360,7 +2361,7 @@ spliceevents-tests: test-spliceevents test-spliceevents-extraannot test-spliceev
 		test-spliceevents-region-partition test-spliceevents-smallparts test-spliceevents-nopartition test-spliceevents-restart test-spliceevents-compress \
 		test-spliceevents-temp-dir test-spliceevents-keep-intermediate-with-temp-dir test-spliceevents-reuse-other-options \
 		test-spliceevents-conditions test-spliceevents-stop test-spliceevents-help \
-		test-spliceevents-semicanonical test-spliceevents-trust-junctions \
+		test-spliceevents-semicanonical test-spliceevents-junction-stranding-given \
 		test-spliceevents-junction-star test-spliceevents-junction-support \
 		test-spliceevents-noalign \
 		test-spliceevents-lowquality test-spliceevents-quality \
@@ -2444,10 +2445,10 @@ endef
 # reads are the basic ones with five added over the GC-AG intron
 # chr12:25205332-25209332 (${SEMICANON_READS_FA}), which intron-prospector calls from
 # them with a support of 5 and names GC/AG.  That intron is semi-canonical, so it is
-# weak evidence of the five reads' strand unless --trust_junctions is given, and the
+# weak evidence of the five reads' strand under --junction_stranding checked, and the
 # three targets differ in KRAS's tts event, whose reads those five are counted in
 # where their strand is not taken from the intron.  test-transcriptome-semicanonical
-# and test-transcriptome-noannot-trust-junctions do the same for flair transcriptome.
+# and test-transcriptome-noannot-junction-stranding-given do the same for flair transcriptome.
 #
 # Each target after the first diffs against the one it differs from by a single
 # option and fails if the two results are identical, since a target whose results
@@ -2461,10 +2462,10 @@ test-spliceevents-semicanonical: mkdirs ${SEMICANON_ALIGN_BAM} ${SPLICEEVENTS_SE
 
 # the GC-AG intron taken as given, so the five reads keep the + strand it gives them
 # and are no longer counted in KRAS's tts event, 180 reads rather than 185
-test-spliceevents-trust-junctions: mkdirs ${SEMICANON_ALIGN_BAM} ${SPLICEEVENTS_SEMICANON_MANIFEST}
+test-spliceevents-junction-stranding-given: mkdirs ${SEMICANON_ALIGN_BAM} ${SPLICEEVENTS_SEMICANON_MANIFEST}
 	intron-prospector --genome-fasta=${GENOME_FA} --intron-bed6=$O/$@.ip_junctions.bed -C 0.0 ${SEMICANON_ALIGN_BAM}
 	flair spliceevents --manifest ${SPLICEEVENTS_SEMICANON_MANIFEST} -g ${GENOME_FA} -t 4 -f $(BASIC_ANNOTATION) \
-	   --junction_bed $O/$@.ip_junctions.bed --junction_support 2 --trust_junctions -o $O/$@
+	   --junction_bed $O/$@.ip_junctions.bed --junction_support 2 --junction_stranding given -o $O/$@
 	! diff -q $E/test-spliceevents-semicanonical.spliceevents.counts.tsv $O/$@.spliceevents.counts.tsv > /dev/null
 	$(call spliceevents_diff,$@)
 
@@ -2483,13 +2484,13 @@ test-spliceevents-junction-star: mkdirs ${SEMICANON_ALIGN_BAM} ${SPLICEEVENTS_SE
 	diff $O/$@.spliceevents.counts.tsv $O/$@-deprecated.spliceevents.counts.tsv
 
 # a support threshold above the GC-AG intron's 5 reads, which drops the intron that
-# --trust_junctions would take the strand from, and the junctions supported by fewer
-# reads with it
+# --junction_stranding given would take the strand from, and the junctions supported
+# by fewer reads with it
 test-spliceevents-junction-support: mkdirs ${SEMICANON_ALIGN_BAM} ${SPLICEEVENTS_SEMICANON_MANIFEST}
 	intron-prospector --genome-fasta=${GENOME_FA} --intron-bed6=$O/$@.ip_junctions.bed -C 0.0 ${SEMICANON_ALIGN_BAM}
 	flair spliceevents --manifest ${SPLICEEVENTS_SEMICANON_MANIFEST} -g ${GENOME_FA} -t 4 -f $(BASIC_ANNOTATION) \
-	   --junction_bed $O/$@.ip_junctions.bed --junction_support 6 --trust_junctions -o $O/$@
-	! diff -q $E/test-spliceevents-trust-junctions.spliceevents.counts.tsv $O/$@.spliceevents.counts.tsv > /dev/null
+	   --junction_bed $O/$@.ip_junctions.bed --junction_support 6 --junction_stranding given -o $O/$@
+	! diff -q $E/test-spliceevents-junction-stranding-given.spliceevents.counts.tsv $O/$@.spliceevents.counts.tsv > /dev/null
 	$(call spliceevents_diff,$@)
 
 test-spliceevents: mkdirs ${BASIC_ALIGN_BAM} ${SPLICEEVENTS_MANIFEST}

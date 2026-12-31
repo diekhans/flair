@@ -132,7 +132,7 @@ class TranscriptomeOpts:
     frac_support: float
     directRNA: bool
     stranded: bool
-    trust_junctions: bool
+    check_motifs: bool
     no_align_to_annot: bool
     max_ends: int
     filter: str
@@ -226,11 +226,14 @@ def add_subparser(subparsers):
                              'alignment and no strand correction is attempted: a spliced read is corrected '
                              'only with splice junctions on that strand, and is assigned only to transcripts '
                              'on that strand')
-    parser.add_argument('--trust_junctions', action='store_true',
-                        help='trust the strand of every input splice junction for read correction, without '
-                             'checking splice motifs.  By default, an unannotated junction without a GT-AG '
-                             'motif, such as GC-AG or AT-AC, is only weak evidence of strand: a read stranded '
-                             'only by such junctions gets its strand from gene identification, or is dropped')
+    parser.add_argument('--junction_stranding', choices=('checked', 'given'), default='checked',
+                        help="how the strand of an input splice junction is used: checked "
+                             "(default) strands a read by an unannotated junction only when it "
+                             "has a GT-AG motif; a transcript left unstranded takes the strand "
+                             "of the annotated gene its junction chain or exons match, and is "
+                             "dropped where no annotated gene on one strand matches; given uses "
+                             "the strand of every input junction as it stands, without checking "
+                             "the motif")
     parser.add_argument('--no_align_to_annot', action='store_true',
                         help="skip the initial alignment to the annotated sequences and detect transcripts "
                              "only from the genomic alignment. Slightly faster but less accurate when the "
@@ -334,7 +337,7 @@ def transcriptome_cmd(args):
                         single_exon_support=args.single_exon_support,
                         subset_backup_support=args.subset_backup_support,
                         frac_support=args.frac_support, directRNA=args.directRNA, stranded=args.stranded, keep_internally_primed=args.keep_internally_primed,
-                        trust_junctions=args.trust_junctions,
+                        check_motifs=(args.junction_stranding == 'checked'),
                         no_align_to_annot=args.no_align_to_annot, max_ends=args.max_ends,
                         filter=args.filter, keep_supplementary=args.keep_supplementary,
                         quality=args.quality, threads=args.threads,
@@ -2005,7 +2008,7 @@ def _corrected_region_reads(partition, region, annots, genome, bam_file, junctio
                                quality=args.quality, keep_sup=args.keep_supplementary,
                                sj_to_ends=sj_to_ends, usage=usage,
                                stranded=args.stranded,
-                               check_motifs=not args.trust_junctions)
+                               check_motifs=args.check_motifs)
     bam_file.close()
     return sj_to_ends, single_exon_reads(sj_to_ends)
 
@@ -2257,7 +2260,7 @@ def _parse_while_partitioning(executor, args, annot_regions, region_bed):
 def flair_transcriptome(*, genome_aligned_bam, genome, sample_name, output, annot_gtf,
                         junction_star, junction_bed, junction_support, ss_window, end_window,
                         sjc_support, single_exon_support, frac_support, directRNA, stranded, keep_internally_primed,
-                        trust_junctions, no_align_to_annot,
+                        check_motifs, no_align_to_annot,
                         max_ends, filter, keep_supplementary, quality, threads,
                         fusion_breakpoints, keep_intermediate, temp_dir, normalize_ends, generate_map,
                         read_discards=False, regions=None, subset_backup_support=10):
@@ -2269,7 +2272,7 @@ def flair_transcriptome(*, genome_aligned_bam, genome, sample_name, output, anno
                              single_exon_support=single_exon_support, frac_support=frac_support,
                              subset_backup_support=subset_backup_support,
                              directRNA=directRNA, stranded=stranded or directRNA, keep_internally_primed=keep_internally_primed,
-                             trust_junctions=trust_junctions,
+                             check_motifs=check_motifs,
                              no_align_to_annot=no_align_to_annot, max_ends=max_ends,
                              filter=filter, keep_supplementary=keep_supplementary,
                              quality=quality, threads=threads,

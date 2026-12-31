@@ -23,7 +23,7 @@ from flair.read_chains_tsv import read_chains_writer
 
 def _correct_from_alignments(bam_file, temp_prefix, region, annots, genome, windows,
                              junction_corrector, sj_to_ends, usage, *, no_align_to_annot,
-                             stranded, trust_junctions, quality, keep_supplementary):
+                             stranded, check_motifs, quality, keep_supplementary):
     "the region's reads matched to the annotation, then corrected and grouped, into sj_to_ends"
     generate_genomic_alignment_read_to_clipping_file(temp_prefix, bam_file, region.name, region.start,
                                                      region.end, windows)
@@ -38,7 +38,7 @@ def _correct_from_alignments(bam_file, temp_prefix, region, annots, genome, wind
                                sj_to_ends=sj_to_ends, usage=usage,
                                allow_outside_range=True,
                                keep_single_exon=True, stranded=stranded,
-                               check_motifs=not trust_junctions, windows=windows)
+                               check_motifs=check_motifs, windows=windows)
 
 
 def _write_region_read_fasta(bam, out, region, windows):
@@ -51,7 +51,7 @@ def _write_region_read_fasta(bam, out, region, windows):
 
 
 def correct_sample_reads(region, work_dir, bamfile_name, genome, annots, junction_corrector, *,
-                         no_align_to_annot, stranded, trust_junctions, quality, keep_supplementary,
+                         no_align_to_annot, stranded, check_motifs, quality, keep_supplementary,
                          usage, windows=None):
     """The sample's reads in region, corrected as flair transcriptome corrects them,
     grouped by junction chain: aligned to the annotated transcripts, then their
@@ -72,7 +72,7 @@ def correct_sample_reads(region, work_dir, bamfile_name, genome, annots, junctio
             _correct_from_alignments(bam_file, temp_prefix, region, annots, genome, windows,
                                      junction_corrector, sj_to_ends, usage,
                                      no_align_to_annot=no_align_to_annot, stranded=stranded,
-                                     trust_junctions=trust_junctions, quality=quality,
+                                     check_motifs=check_motifs, quality=quality,
                                      keep_supplementary=keep_supplementary)
     finally:
         shutil.rmtree(work_dir, ignore_errors=True)
@@ -182,7 +182,7 @@ def fragment_chains(reads, fragment_exons, stranded, usage):
 
 
 def sample_read_chains(region, work_dir, bamfile_name, genome, junction_corrector, annots, terminal_exons, *,
-                       no_align_to_annot, stranded, trust_junctions, quality, keep_supplementary,
+                       no_align_to_annot, stranded, check_motifs, quality, keep_supplementary,
                        usage, windows=None):
     """A sample's reads in region, corrected and grouped into junction chains with
     their annotated genes, and the unspliced reads that are fragments of one gene's
@@ -191,7 +191,7 @@ def sample_read_chains(region, work_dir, bamfile_name, genome, junction_correcto
     work_dir"""
     sj_to_ends = correct_sample_reads(region, work_dir, bamfile_name, genome, annots, junction_corrector,
                                       no_align_to_annot=no_align_to_annot, stranded=stranded,
-                                      trust_junctions=trust_junctions, quality=quality,
+                                      check_motifs=check_motifs, quality=quality,
                                       keep_supplementary=keep_supplementary, usage=usage,
                                       windows=windows)
     fragment_exons = AnnotatedFragmentExons(terminal_exons, annots)
@@ -280,7 +280,7 @@ class AnnotatedFragmentExons:
         one gene, and the read's end at its splice site, its 5' end in a last exon or
         its 3' end in a first, lies in the exon or within FRAGMENT_SPLICE_SITE_WINDOW
         past the site, while its other end may run past the transcript's end.  Given
-        strand, the read's trusted strand, only the genes on it; otherwise the genes of
+        strand, the read's resolved strand, only the genes on it; otherwise the genes of
         both strands, as an unspliced read's strand isn't known"""
         shared = {}
         for gene, gene_strand, exon_start, exon_end in self.exons.overlap(start, end):

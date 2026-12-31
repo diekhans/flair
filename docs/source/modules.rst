@@ -218,8 +218,8 @@ as the genes of interest, rather than over the whole genome.
 
 .. _strand-label:
 
-Strand, and single exon reads
------------------------------
+Determining strand
+------------------
 
 A read's strand determines which transcripts it can be assigned to, and an alignment
 does not give it: minimap2 reports the genomic strand of the alignment, which is the
@@ -241,6 +241,30 @@ directional.
 - ``--stranded``, which ``--directRNA`` implies, states that the reads are in their
   sense orientation.  Every read then keeps its alignment's strand, is corrected only
   with junctions on that strand, and is assigned only to transcripts on that strand.
+
+``--trust_junctions`` takes the strand of every input splice junction as given,
+without checking the genome for a splice motif.  An annotated junction is strong
+evidence of strand in either case; an unannotated one, from ``--junction_bed`` or
+``--junction_star``, is strong only with a GT-AG motif.  A GC-AG or AT-AC pair does
+orient the intron, but such a pair also arises from misalignment or from a sequencing
+error beside a real GT-AG, so by default it does not strand a read on its own.  With
+the option:
+
+- No read is left unstranded for want of a strong junction, so none is counted
+  ``strand_unresolved`` by that route.
+- A junction can be moved onto a supported intron antisense to the read.  By default,
+  where the strong junctions are all on one strand and part of the support is on the
+  other, the junction chain is corrected again from that one strand's introns alone.
+- Nothing else changes: an intron is still used only when it is annotated or has
+  ``--junction_support`` reads.
+- Under ``--stranded`` the option has no effect, since the read keeps its alignment's
+  strand and no motif is checked.
+
+Give it where the strands in the junction file come from evidence accepted without a
+motif check, such as a matched short-read STAR run or curated introns, or where the
+sample has real non-canonical introns.  It adds no independent evidence when the
+junctions were called by intron-prospector from the same long reads, since their
+strand there comes from the same dinucleotides FLAIR would check.
 
 ``--stranded`` changes what happens to unspliced reads in two ways:
 
